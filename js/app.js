@@ -241,3 +241,36 @@ onAuthStateChanged(auth,async user=>{
 });
 setupEvents();
 loadBooks();
+
+
+// PWA: registra o service worker e oferece instalação quando o navegador permitir.
+let deferredInstallPrompt = null;
+const installButton = document.getElementById("installAppBtn");
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(error => {
+      console.error("Falha ao registrar o Service Worker:", error);
+    });
+  });
+}
+
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (installButton) installButton.classList.remove("hidden");
+});
+
+installButton?.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  installButton.classList.add("hidden");
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  installButton?.classList.add("hidden");
+  showToast("Biblioteca CEPK instalada com sucesso.");
+});
